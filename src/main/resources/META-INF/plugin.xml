@@ -1,0 +1,53 @@
+<idea-plugin>
+
+    <id>com.design_system.opencode</id>
+
+    <!-- nombre del plugin que se muestra en la lista de plugins instalados -->
+    <name>DevDock</name>
+
+    <vendor email="darkman_anubis_iara@hotmail.com"
+            url="https://github.com/Design-System-ET">
+
+            Design System
+    </vendor>
+
+    <description><![CDATA[
+
+        Terminal integrada para Intellij Idea para ejecutar OpenCode CLI sin salir del IDE.
+
+        Características:
+        <ul>
+            <li>Terminal OpenCode integrado</li>
+            <li>Ventana de herramientas dedicada</li>
+            <li>Inicio automático</li>
+            <li>Gestión autónoma de archivos</li>
+        </ul>
+
+    ]]></description>
+
+    <change-notes><![CDATA[
+
+        <h3>1.0</h3>
+
+        <ul>
+            <li>Lanzamiento inicial</li>
+            <li>Soporte de terminal integrado</li>
+            <li>Inicio automático de OpenCode</li>
+        </ul>
+
+    ]]></change-notes>
+
+    <depends>org.jetbrains.plugins.terminal</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+
+        <!-- nombre del pluguin en la barra de herramientas -->
+        <toolWindow
+                id="DevDock"
+                anchor="right"
+                factoryClass="com.design_system.OpenCodeToolWindowFactory"
+                icon="/icons/op.png"/>
+
+    </extensions>
+
+</idea-plugin>

@@ -1,0 +1,98 @@
+package com.design_system;
+
+import com.intellij.openapi.diagnostic.Logger;
+import com.intellij.openapi.project.Project;
+import com.intellij.openapi.wm.ToolWindow;
+import com.intellij.openapi.wm.ToolWindowFactory;
+import com.intellij.terminal.ui.TerminalWidget;
+import com.intellij.ui.content.Content;
+import com.intellij.ui.content.ContentFactory;
+import org.jetbrains.plugins.terminal.TerminalToolWindowManager;
+
+import javax.swing.*;
+import java.awt.*;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+public class OpenCodeToolWindowFactory implements ToolWindowFactory {
+
+    private static final Logger LOG = Logger.getInstance(OpenCodeToolWindowFactory.class);
+    private static final Map<String, TerminalWidget> terminalsByProject = new ConcurrentHashMap<>();
+
+    @Override
+    public void createToolWindowContent(Project project, ToolWindow toolWindow) {
+        String projectPath = project.getBasePath();
+        if (projectPath == null) {
+            LOG.warn("Project base path is null, cannot initialize OpenCode terminal");
+            return;
+        }
+
+        if (terminalsByProject.containsKey(projectPath)) {
+            LOG.info("Terminal already exists for project: " + project.getName());
+            return;
+        }
+
+        if (!isOpenCodeAvailable()) {
+            showOpenCodeNotFoundNotification(toolWindow);
+            return;
+        }
+
+        try {
+            TerminalToolWindowManager manager = TerminalToolWindowManager.getInstance(project);
+
+            TerminalWidget terminal = manager.createShellWidget(
+                    projectPath,
+                    "OpenCode",
+                    true,
+                    true
+            );
+
+            terminalsByProject.put(projectPath, terminal);
+
+            JPanel panel = new JPanel(new BorderLayout());
+            JComponent component = terminal.getComponent();
+            panel.add(component, BorderLayout.CENTER);
+
+            Content content = ContentFactory.getInstance()
+                    .createContent(panel, "by Design System", false);
+
+            toolWindow.getContentManager().addContent(content);
+
+            terminal.sendCommandToExecute("opencode");
+            LOG.info("OpenCode terminal initialized for project: " + project.getName());
+
+        } catch (Exception e) {
+            LOG.error("Failed to create OpenCode terminal", e);
+        }
+    }
+
+    private boolean isOpenCodeAvailable() {
+        String openCodePath = System.getenv("USERPROFILE") + "\\AppData\\Roaming\\npm\\opencode.cmd";
+        ProcessBuilder pb = new ProcessBuilder("cmd", "/c", openCodePath, "--version");
+        pb.redirectErrorStream(true);
+        try {
+            Process process = pb.start();
+            int exitCode = process.waitFor();
+            return exitCode == 0;
+        } catch (Exception e) {
+            LOG.warn("OpenCode not found in PATH", e);
+            return false;
+        }
+    }
+
+    private void showOpenCodeNotFoundNotification(ToolWindow toolWindow) {
+        JPanel panel = new JPanel(new BorderLayout(10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+
+        JLabel label = new JLabel("<html><body>OpenCode CLI not found.<br><br>" +
+                "Please install OpenCode and ensure it's in your PATH.<br>" +
+                "Visit: <a href='https://opencode.ai'>opencode.ai</a></body></html>");
+        label.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+
+        panel.add(label, BorderLayout.CENTER);
+
+        Content content = ContentFactory.getInstance().createContent(panel, "by Design System", false);
+        toolWindow.getContentManager().addContent(content);
+        LOG.warn("OpenCode not installed, showing notification");
+    }
+}
