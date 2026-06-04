@@ -17,11 +17,11 @@ Archivo de configuración principal del plugin ubicado en `src/main/resources/ME
 ### build.gradle.kts
 Archivo de configuración de Gradle para la compilación del plugin. Define:
 - Grupo: `com.design_system`
-- Versión: `1.0`
-- Plugin IntelliJ Platform v2.5.0
-- Dependencia de IntelliJ IDEA Community 2025.1
+- Versión: `2.1.0`
+- Plugin IntelliJ Platform v2.16.0
+- Dependencia de IntelliJ IDEA 2026.1.2 (edición Ultimate, vía `intellijIdea`)
 - Plugin de Terminal bundled
-- Toolchain Java 21
+- Toolchain Java 25
 
 ### settings.gradle.kts
 Archivo de configuración del proyecto Gradle que define el nombre del proyecto y otros ajustes de contexto.
@@ -33,6 +33,8 @@ Clase principal del plugin ubicada en `src/main/java/com/design_system/OpenCodeT
 - Verificación de instalación de OpenCode CLI
 - Inicio automático de la terminal con el comando OpenCode
 - Notificación visual cuando OpenCode no está instalado
+- Mapa estático `terminalsByProject` (`Map<String, TerminalWidget>`) para idempotencia por proyecto
+- `AnAction` con shortcut `ESCAPE` registrado sobre el componente del terminal como fallback de foco (consume ESC; ver "Limitaciones" abajo)
 
 ## Comandos Gradle Disponibles
 
@@ -46,18 +48,23 @@ Compila el proyecto y genera los archivos del plugin sin crear el paquete distri
 Ejecuta una instancia de IntelliJ IDEA con el plugin instalado para pruebas y desarrollo.
 
 ### `./gradlew buildPlugin`
-Genera el archivo JAR distribuible del plugin en `build/libs/Plugin-OpenCode-1.0.jar`.
+Genera el archivo JAR distribuible del plugin en `build/libs/Plugin-OpenCode-2.1.0.jar`.
 
 ## Requisitos Previos
 
-- IntelliJ IDEA 2025.1 o superior
+- IntelliJ IDEA 2026.1.2 o superior (edición Ultimate)
 - OpenCode CLI instalado en el sistema
-- Java 21 configurado
+- Java 25 configurado
 
 ## Instalación
 
 1. Compilar el plugin: `./gradlew buildPlugin`
 2. Instalar el JAR generado en IntelliJ IDEA desde Settings > Plugins > Install Plugin from Disk
+
+## Limitaciones conocidas
+
+- **ESC en la TUI de opencode no cierra diálogos en el estado actual del repo.** El `AnAction` con `CustomShortcutSet(VK_ESCAPE)` que `OpenCodeToolWindowFactory` registra sobre el componente del terminal consume la tecla para reposicionar foco, así que `\u001b` nunca llega al proceso opencode.
+- **Sonda del CLI solo en Windows.** `isOpenCodeAvailable()` hardcodea `%USERPROFILE%\AppData\Roaming\npm\opencode.cmd` y usa `cmd /c`; en macOS/Linux siempre falla y aparece el panel de "no encontrado".
 
 ## Licencia
 
