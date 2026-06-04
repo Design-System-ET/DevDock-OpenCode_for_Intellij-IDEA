@@ -1,5 +1,8 @@
 package com.design_system;
 
+import com.intellij.openapi.actionSystem.AnAction;
+import com.intellij.openapi.actionSystem.AnActionEvent;
+import com.intellij.openapi.actionSystem.CustomShortcutSet;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.wm.ToolWindow;
@@ -7,10 +10,14 @@ import com.intellij.openapi.wm.ToolWindowFactory;
 import com.intellij.terminal.ui.TerminalWidget;
 import com.intellij.ui.content.Content;
 import com.intellij.ui.content.ContentFactory;
+import com.intellij.ui.content.ContentManagerEvent;
+import com.intellij.ui.content.ContentManagerListener;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.plugins.terminal.TerminalToolWindowManager;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.KeyEvent;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -49,8 +56,12 @@ public class OpenCodeToolWindowFactory implements ToolWindowFactory {
 
             terminalsByProject.put(projectPath, terminal);
 
-            JPanel panel = new JPanel(new BorderLayout());
             JComponent component = terminal.getComponent();
+            component.setFocusable(true);
+            component.setRequestFocusEnabled(true);
+
+            JPanel panel = new JPanel(new BorderLayout());
+            panel.setFocusable(false);
             panel.add(component, BorderLayout.CENTER);
 
             Content content = ContentFactory.getInstance()
@@ -58,6 +69,27 @@ public class OpenCodeToolWindowFactory implements ToolWindowFactory {
 
             toolWindow.getContentManager().addContent(content);
 
+            toolWindow.getContentManager().addContentManagerListener(new ContentManagerListener() {
+                @Override
+                public void selectionChanged(@NotNull ContentManagerEvent event) {
+                    if (toolWindow.getContentManager().getSelectedContent() == content) {
+                        component.requestFocusInWindow();
+                    }
+                }
+            });
+
+            AnAction escFallback = new AnAction() {
+                @Override
+                public void actionPerformed(@NotNull AnActionEvent e) {
+                    component.requestFocusInWindow();
+                }
+            };
+            escFallback.registerCustomShortcutSet(
+                    new CustomShortcutSet(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0)),
+                    component
+            );
+
+            component.requestFocusInWindow();
             terminal.sendCommandToExecute("opencode");
             LOG.info("OpenCode terminal initialized for project: " + project.getName());
 
