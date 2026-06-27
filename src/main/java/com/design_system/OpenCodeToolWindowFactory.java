@@ -18,6 +18,7 @@ import org.jetbrains.plugins.terminal.TerminalToolWindowManager;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.KeyEvent;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -99,10 +100,15 @@ public class OpenCodeToolWindowFactory implements ToolWindowFactory {
     }
 
     private boolean isOpenCodeAvailable() {
-        String openCodePath = System.getenv("USERPROFILE") + "\\AppData\\Roaming\\npm\\opencode.cmd";
-        ProcessBuilder pb = new ProcessBuilder("cmd", "/c", openCodePath, "--version");
-        pb.redirectErrorStream(true);
         try {
+            List<String> command;
+            if (System.getProperty("os.name").toLowerCase().contains("win")) {
+                command = List.of("cmd", "/c", "opencode", "--version");
+            } else {
+                command = List.of("opencode", "--version");
+            }
+            ProcessBuilder pb = new ProcessBuilder(command);
+            pb.redirectErrorStream(true);
             Process process = pb.start();
             int exitCode = process.waitFor();
             return exitCode == 0;
